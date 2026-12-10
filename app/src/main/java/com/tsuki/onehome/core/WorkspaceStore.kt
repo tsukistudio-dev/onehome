@@ -103,6 +103,40 @@ class WorkspaceStore private constructor(private val dir: File) {
         }
     }
 
+    /**
+     * Move and resize a widget in one step. Returns false and changes nothing if
+     * the new box leaves the grid, is smaller than the provider minimum, or
+     * overlaps another item.
+     */
+    fun tryResizeWidget(
+        id: String,
+        x: Int,
+        y: Int,
+        spanX: Int,
+        spanY: Int,
+        columns: Int,
+        rows: Int
+    ): Boolean {
+        val ws = state.value
+        val pageIndex = ws.pages.indexOfFirst { p -> p.items.any { it.id == id } }
+        if (pageIndex < 0) return false
+        val item = ws.pages[pageIndex].items.first { it.id == id }
+        if (!item.isWidget) return false
+        val w = spanX.coerceAtLeast(item.minSpanX).coerceAtLeast(1)
+        val h = spanY.coerceAtLeast(item.minSpanY).coerceAtLeast(1)
+        if (x < 0 || y < 0) return false
+        if (x + w > columns || y + h > rows) return false
+        val occupied = HashSet<Pair<Int, Int>>()
+        for (other in ws.pages[pageIndex].items) {
+            if (other.id == id) continue
+            occupied.addAll(other.cell.covers())
+        }
+        val target = Cell(x, y, w, h).covers()
+        if (target.any { it in occupied }) return false
+        updateItem(id) { it.copy(cell = Cell(x, y, w, h)) }
+        return true
+    }
+
     fun addPage() = update { ws -> ws.copy(pages = ws.pages + Page()) }
 
     fun removePage(index: Int) = update { ws ->

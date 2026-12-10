@@ -87,6 +87,24 @@ class WorkspaceView @JvmOverloads constructor(
 
     // drag state
     private var dragItem: HomeItem? = null
+    var onResizeItem: ((HomeItem, Int, Int, Int, Int) -> Unit)? = null
+    private var resizeItem: HomeItem? = null
+    private var resizeStart = Cell(0, 0)
+    private var resizeCorner = -1
+    private var resizeDx = 0f
+    private var resizeDy = 0f
+    private var resizeCell: Cell? = null
+    private val handleHitPx = 24f * resources.displayMetrics.density
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 2f * resources.displayMetrics.density
+        color = 0xFF4C9CFF.toInt()
+    }
+    private val ghostPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1F4C9CFF }
+    private val handleFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val handleStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 2f * resources.displayMetrics.density
+        color = 0xFF4C9CFF.toInt()
+    }
     private var dragView: View? = null
     private var dragOffsetX = 0f
     private var dragOffsetY = 0f
@@ -273,8 +291,32 @@ class WorkspaceView @JvmOverloads constructor(
         dock.layout(left, dockTop, left + availW, dockTop + dock.measuredHeight)
     }
 
+    private fun drawResizeOverlay(canvas: Canvas) {
+        if (!editing) return
+        val page = currentPageLayout() ?: return
+        val (ox, oy) = pageOrigin()
+        val corner = 8f * density
+        for (item in resizableWidgets()) {
+            val r = page.rectFor(item.cell) ?: continue
+            val rect = RectF(r.left + ox, r.top + oy, r.right + ox, r.bottom + oy)
+            rect.inset(-corner, -corner)
+            canvas.drawRoundRect(rect, corner, corner, framePaint)
+            for ((_, c) in cornersOf(item, page)) {
+                canvas.drawCircle(c.first, c.second, 6f * density, handleFill)
+                canvas.drawCircle(c.first, c.second, 6f * density, handleStroke)
+            }
+        }
+        val preview = resizeCell ?: return
+        if (resizeItem == null) return
+        val rect = page.rectFor(preview) ?: return
+        rect.offset(ox, oy)
+        canvas.drawRoundRect(rect, 16f * density, 16f * density, ghostPaint)
+        canvas.drawRoundRect(rect, 16f * density, 16f * density, framePaint)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        drawResizeOverlay(canvas)
         if (!settings.showPageIndicators) return
         val count = paged.pages.size
         if (count <= 1) return
@@ -314,6 +356,15 @@ class WorkspaceView @JvmOverloads constructor(
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = ev.x; downY = ev.y; lastX = ev.x
+                resizeHandleAt(ev.x, ev.y)?.let { hit ->
+                    resizeItem = hit.first
+                    resizeStart = hit.first.cell
+                    resizeCorner = hit.second
+                    resizeDx = 0f
+                    resizeDy = 0f
+                    resizeCell = hit.first.cell
+                    return true
+                }
                 scrollStarted = false
                 longPressFired = false
                 downWidget = isPointInWidget(ev.x, ev.y)
@@ -339,6 +390,83 @@ class WorkspaceView @JvmOverloads constructor(
         return false
     }
 
+    private fun currentPageLayout(): CellLayout? = paged.pages.getOrNull(currentPage)
+
+    private fun pageOrigin(): Pair<Float, Float> {
+        val p = currentPageLayout() ?: return 0f to 0f
+        return (paged.left + p.left).toFloat() to (paged.top + p.top).toFloat()
+    }
+
+    /** Corner handles for one widget, in view coordinates: 0 tl, 1 tr, 2 bl, 3 br. */
+    private fun cornersOf(item: HomeItem, page: CellLayout): List<Pair<Int, Pair<Float, Float>>> {
+        val r = page.rectFor(item.cell) ?: return emptyList()
+        val (ox, oy) = pageOrigin()
+        return listOf(
+            0 to (r.left + ox to r.top + oy),
+            1 to (r.right + ox to r.top + oy),
+            2 to (r.left + ox to r.bottom + oy),
+            3 to (r.right + ox to r.bottom + oy)
+        )
+    }
+
+    private fun resizableWidgets(): List<HomeItem> {
+        if (!editing) return emptyList()
+        val page = currentPageLayout() ?: return emptyList()
+        val out = ArrayList<HomeItem>()
+        for (i in 0 until page.childCount) {
+            val tag = page.getChildAt(i).tag as? String ?: continue
+            val item = workspace.itemById(tag) ?: continue
+            // RESIZE_NONE is 0: a widget that cannot resize gets no handles at all
+            if (item.isWidget && item.resizeMode != 0) out.add(item)
+        }
+        return out
+    }
+
+    private fun resizeHandleAt(x: Float, y: Float): Pair<HomeItem, Int>? {
+        val page = currentPageLayout() ?: return null
+        for (item in resizableWidgets()) {
+            for ((corner, c) in cornersOf(item, page)) {
+                if (hypot(x - c.first, y - c.second) <= handleHitPx) return item to corner
+            }
+        }
+        return null
+    }
+
+    private fun updateResizePreview() {
+        val start = resizeStart
+        val page = currentPageLayout() ?: return
+        val (cw, ch) = page.cellSize()
+        val (gx, gy) = page.gaps()
+        val dxc = Math.round(resizeDx / (cw + gx).toFloat())
+        val dyc = Math.round(resizeDy / (ch + gy).toFloat())
+        var x = start.x
+        var y = start.y
+        var w = start.spanX
+        var h = start.spanY
+        when (resizeCorner) {
+            0 -> { x += dxc; w -= dxc; y += dyc; h -= dyc }
+            1 -> { w += dxc; y += dyc; h -= dyc }
+            2 -> { x += dxc; w -= dxc; h += dyc }
+            else -> { w += dxc; h += dyc }
+        }
+        val minW = (resizeItem?.minSpanX ?: 1).coerceAtLeast(1)
+        val minH = (resizeItem?.minSpanY ?: 1).coerceAtLeast(1)
+        if (w < minW) {
+            if (resizeCorner == 0 || resizeCorner == 2) x = start.x + (start.spanX - minW)
+            w = minW
+        }
+        if (h < minH) {
+            if (resizeCorner == 0 || resizeCorner == 1) y = start.y + (start.spanY - minH)
+            h = minH
+        }
+        x = x.coerceAtLeast(0)
+        y = y.coerceAtLeast(0)
+        w = w.coerceAtMost(settings.homeColumns - x).coerceAtLeast(1)
+        h = h.coerceAtMost(settings.homeRows - y).coerceAtLeast(1)
+        resizeCell = Cell(x, y, w, h)
+        invalidate()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
@@ -350,6 +478,12 @@ class WorkspaceView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (resizeItem != null) {
+                    resizeDx = ev.x - downX
+                    resizeDy = ev.y - downY
+                    updateResizePreview()
+                    return true
+                }
                 if (dragActive) {
                     moveDrag(ev.x, ev.y)
                     return true
@@ -366,6 +500,18 @@ class WorkspaceView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPressRunnable)
+                val target = resizeCell
+                val widget = resizeItem
+                if (widget != null) {
+                    if (ev.actionMasked == MotionEvent.ACTION_UP && target != null && target != resizeStart) {
+                        onResizeItem?.invoke(widget, target.x, target.y, target.spanX, target.spanY)
+                    }
+                    resizeItem = null
+                    resizeCell = null
+                    resizeCorner = -1
+                    invalidate()
+                    return true
+                }
                 if (dragActive) {
                     finishDrag(ev.actionMasked == MotionEvent.ACTION_UP)
                     return true
@@ -687,11 +833,20 @@ class CellLayout(context: Context) : ViewGroup(context) {
         setMeasuredDimension(width, height)
     }
 
+    private val rtl get() = layoutDirection == LAYOUT_DIRECTION_RTL
+
+    /** Left edge of a cell; mirrors horizontally when the layout is right to left. */
+    private fun leftOf(cellX: Int, spanX: Int): Int {
+        val logical = insetX + cellX * (cellW + gapX)
+        val w = cellW * spanX + gapX * (spanX - 1)
+        return if (rtl) width - logical - w else logical
+    }
+
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             val lp = child.layoutParams as? LayoutParams ?: continue
-            val x = insetX + lp.cell.x * (cellW + gapX)
+            val x = leftOf(lp.cell.x, lp.cell.spanX)
             val y = lp.cell.y * (cellH + gapY)
             child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
         }
@@ -699,16 +854,21 @@ class CellLayout(context: Context) : ViewGroup(context) {
 
     fun rectFor(cell: Cell): RectF? {
         if (cell.x < 0 || cell.y < 0) return null
-        val x = insetX + cell.x * (cellW + gapX)
+        val x = leftOf(cell.x, cell.spanX)
         val y = cell.y * (cellH + gapY)
         return RectF(x.toFloat(), y.toFloat(),
             (x + cellW * cell.spanX + gapX * (cell.spanX - 1)).toFloat(),
             (y + cellH * cell.spanY + gapY * (cell.spanY - 1)).toFloat())
     }
 
+    fun cellSize(): Pair<Int, Int> = cellW to cellH
+
+    fun gaps(): Pair<Int, Int> = gapX to gapY
+
     fun cellAt(x: Float, y: Float): Cell? {
         if (cellW <= 0 || cellH <= 0) return null
-        val cx = ((x - insetX) / (cellW + gapX)).toInt()
+        val lx = if (rtl) width - x - insetX else x - insetX
+        val cx = (lx / (cellW + gapX)).toInt()
         val cy = (y / (cellH + gapY)).toInt()
         if (cx < 0 || cy < 0 || cx >= columns || cy >= rows) return null
         return Cell(cx, cy)
@@ -716,7 +876,8 @@ class CellLayout(context: Context) : ViewGroup(context) {
 
     fun slotAt(x: Float, y: Float): Int {
         if (cellW <= 0) return -1
-        val cx = ((x - insetX) / (cellW + gapX)).toInt()
+        val lx = if (rtl) width - x - insetX else x - insetX
+        val cx = (lx / (cellW + gapX)).toInt()
         return if (cx in 0 until columns) cx else -1
     }
 }

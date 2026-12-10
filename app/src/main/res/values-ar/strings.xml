@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">ون هوم</string>
-    <string name="accessibility_description">بتخلي ون هوم يفتح لوحة الإشعارات لما تسحب لتحت من الشاشة الرئيسية. مفيش حاجة على الشاشة بتتقري أو بتتخزن.</string>
+    <string name="accessibility_description">تتيح لون هوم فتح لوحة الإشعارات عند السحب لأسفل من الشاشة الرئيسية. لا يتم قراءة أي شيء على الشاشة أو تخزينه.</string>
     <string name="settings_title">الإعدادات</string>
     <string name="home_screen">الشاشة الرئيسية</string>
     <string name="home_screen_sub">الشبكة والأيقونات والأسماء وشريط التطبيقات</string>
@@ -39,7 +39,7 @@
     <string name="as_installed">حسب التثبيت</string>
     <string name="hidden_apps">التطبيقات المخفية</string>
     <string name="n_hidden">%1$d مخفي</string>
-    <string name="drawer">قائمة التطبيقات</string>
+    <string name="drawer">درج التطبيقات</string>
     <string name="opaque_bg">خلفية معتمة</string>
     <string name="covers_wallpaper">تغطي الخلفية</string>
     <string name="recent_apps">التطبيقات المستخدمة مؤخرًا</string>
@@ -99,7 +99,7 @@
     <string name="hidden">مخفي</string>
     <string name="configuration">الإعدادات المحفوظة</string>
     <string name="export_config">تصدير الإعدادات</string>
-    <string name="export_config_sub">يحفظ التخطيط والمجلدات والودجات والإعدادات</string>
+    <string name="export_config_sub">يحفظ التخطيط والمجلدات والأدوات والإعدادات</string>
     <string name="import_config">استيراد الإعدادات</string>
     <string name="import_config_sub">يستبدل التخطيط الحالي</string>
     <string name="reset">إعادة تعيين</string>
@@ -107,7 +107,7 @@
     <string name="restore_defaults_sub">يمسح التخطيط وكل الإعدادات</string>
     <string name="automatic">تلقائي</string>
     <string name="saved_automatically">تُحفظ تلقائيًا</string>
-    <string name="saved_auto_sub">كل تغيير يُكتب على القرص فورًا</string>
+    <string name="saved_auto_sub">يتم حفظ كل تغيير فورًا</string>
     <string name="restore_defaults_q">استعادة الإعدادات الافتراضية؟</string>
     <string name="restore_defaults_body">سيتم مسح تخطيط الشاشة الرئيسية وكل الإعدادات.</string>
     <string name="restore">استعادة</string>
@@ -121,7 +121,7 @@
     <string name="no_network">بدون إنترنت وبدون تحليلات</string>
     <string name="no_network_sub">التطبيق لا يرسل قائمة تطبيقاتك أو تخطيطك أو استخدامك لأي مكان</string>
     <string name="local_data_only">بيانات محلية فقط</string>
-    <string name="local_data_sub">التخطيط ملف JSON في تخزين التطبيق الخاص، والنسخ الاحتياطية تروح بس للمكان اللي بتحفظ فيه</string>
+    <string name="local_data_sub">يُحفظ التخطيط في ملف JSON داخل تخزين التطبيق الخاص، ولا تُحفظ النسخ الاحتياطية إلا في المكان الذي تختاره</string>
     <string name="notifications_access">الوصول للإشعارات</string>
     <string name="optional_icon_dots">اختياري، لنقاط الأيقونات فقط</string>
     <string name="accessibility">إمكانية الوصول</string>
@@ -144,10 +144,10 @@
     <string name="for_recent">للتطبيقات المستخدمة مؤخرًا</string>
     <string name="inventory">الجرد</string>
     <string name="installed_apps_found">تطبيقات مثبتة</string>
-    <string name="widget_providers">موفرو الودجات</string>
+    <string name="widget_providers">موفرو الأدوات</string>
     <string name="home_pages">صفحات الشاشة الرئيسية</string>
     <string name="dock_items">عناصر الشريط</string>
-    <string name="widgets_on_screen">ودجات على الشاشة</string>
+    <string name="widgets_on_screen">الأدوات على الشاشة</string>
     <string name="layout_file">ملف التخطيط</string>
     <string name="grid">الشبكة</string>
     <string name="not_written_yet">لم يُكتب بعد</string>
@@ -156,12 +156,12 @@
     <string name="config_exported">تم تصدير الإعدادات</string>
     <string name="export_failed">فشل التصدير</string>
     <string name="config_restored">تم استعادة الإعدادات</string>
-    <string name="file_unreadable">مش قادر أقرأ الملف ده</string>
+    <string name="file_unreadable">تعذّر قراءة الملف</string>
     <string name="wallpaper_lock_set">تم ضبط خلفية شاشة القفل</string>
     <string name="wallpaper_home_set">تم ضبط خلفية الشاشة الرئيسية</string>
     <string name="wallpaper_both_set">تم ضبط الخلفية على الشاشتين</string>
     <string name="defaults_restored">تمت استعادة الإعدادات الافتراضية</string>
-    <string name="widgets">الودجات</string>
+    <string name="widgets">الأدوات</string>
     <string name="add_page">+ صفحة</string>
     <string name="remove_page">- صفحة</string>
     <string name="open">فتح</string>
@@ -173,7 +173,7 @@
     <string name="resize">تغيير الحجم</string>
     <string name="remove">إزالة</string>
     <string name="widget">ودجت</string>
-    <string name="resize_widget">تغيير حجم الودجت</string>
+    <string name="resize_widget">تغيير حجم الأداة</string>
     <string name="width">العرض</string>
     <string name="height">الطول</string>
     <string name="apply">تطبيق</string>
@@ -185,15 +185,15 @@
     <string name="uninstall">إلغاء التثبيت</string>
     <string name="close">إغلاق</string>
     <string name="back">رجوع</string>
-    <string name="search_apps">ابحث عن تطبيق</string>
-    <string name="no_apps_found">مفيش تطبيقات</string>
+    <string name="search_apps">ابحث عن التطبيقات</string>
+    <string name="no_apps_found">لا توجد تطبيقات</string>
     <string name="search_placeholder">ابحث بالاسم أو باسم الحزمة</string>
     <string name="recent_searches">عمليات البحث الأخيرة</string>
     <string name="clear">مسح</string>
     <string name="add_apps">إضافة تطبيقات</string>
     <string name="add_to_folder">إضافة للمجلد</string>
-    <string name="no_widget_providers">لا يوجد موفرو ودجات مثبتين</string>
-    <string name="widget_unavailable">الودجت غير متاح</string>
+    <string name="no_widget_providers">لا يوجد موفرو أدوات مثبتين</string>
+    <string name="widget_unavailable">الأداة غير متاح</string>
     <string name="rotation_auto">تلقائي</string>
     <string name="rotation_portrait">طولي</string>
     <string name="rotation_landscape">عرضي</string>
@@ -206,4 +206,5 @@
     <string name="transparent">شفاف</string>
     <string name="recent_row">الأحدث</string>
     <string name="suggested_row">مقترحة</string>
+    <string name="edit_mode">وضع التحرير</string>
 </resources>

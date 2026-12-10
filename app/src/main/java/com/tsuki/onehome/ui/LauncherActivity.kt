@@ -195,6 +195,33 @@ class LauncherActivity : ComponentActivity() {
         v.onDropCell = { item, page, cell -> dropOnCell(item, page, cell) }
         v.onDropDock = { item, slot -> app.workspace.moveToDock(item.id, slot) }
         v.onDropRemove = { item -> removeItem(item) }
+        v.onResizeItem = { item, x, y, spanX, spanY -> resizeItemTo(v, item, x, y, spanX, spanY) }
+    }
+
+    /** Commit a corner-handle resize: clamp to the provider's max size, validate, then re-measure the widget. */
+    private fun resizeItemTo(v: WorkspaceView, item: HomeItem, x: Int, y: Int, spanX: Int, spanY: Int) {
+        val s = app.settings.get()
+        val density = resources.displayMetrics.density
+        val widthPx = if (v.width > 0) v.width else resources.displayMetrics.widthPixels
+        val cellW = (widthPx / s.homeColumns).coerceAtLeast(1)
+        val cellH = if (cellHeightPx > 0) cellHeightPx else cellW
+        var w = spanX
+        var h = spanY
+        if (Build.VERSION.SDK_INT >= 31) {
+            app.widgets.providerInfo(item.appWidgetId)?.let { info ->
+                if (info.maxResizeWidth > 0) {
+                    w = w.coerceAtMost(ceil(info.maxResizeWidth * density / cellW).toInt().coerceAtLeast(1))
+                }
+                if (info.maxResizeHeight > 0) {
+                    h = h.coerceAtMost(ceil(info.maxResizeHeight * density / cellH).toInt().coerceAtLeast(1))
+                }
+            }
+        }
+        if (app.workspace.tryResizeWidget(item.id, x, y, w, h, s.homeColumns, s.homeRows)) {
+            app.widgets.updateOptions(item.appWidgetId, cellW, cellH, cellW * w, cellH * h)
+        } else {
+            v.invalidate()
+        }
     }
 
     private fun handleDoubleTap() {
