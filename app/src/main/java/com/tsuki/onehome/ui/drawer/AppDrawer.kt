@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,7 +72,7 @@ fun AppDrawer(
         modifier
             .fillMaxSize()
             .background(Color(0xCC000000))
-            .padding(top = 20.dp)
+            .padding(top = 33.dp)
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -80,15 +81,21 @@ fun AppDrawer(
             Row(
                 Modifier
                     .weight(1f)
+                    .height(56.dp)
                     .clip(RoundedCornerShape(32.dp))
                     .background(Color(0x22FFFFFF))
                     .clickable { onOpenSearch() }
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Filled.Search, null, tint = Color(0xFFB8B8BE), modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(L.s(R.string.search_apps), color = Color(0xFFB8B8BE), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    L.s(R.string.search_apps),
+                    color = Color(0xFFB8B8BE),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+                    modifier = Modifier.padding(start = 16.dp)
+                )
             }
         }
 

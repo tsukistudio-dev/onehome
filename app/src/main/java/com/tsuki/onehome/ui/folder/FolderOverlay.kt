@@ -85,7 +85,7 @@ fun FolderOverlay(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .clip(RoundedCornerShape(30.dp))
+                .clip(RoundedCornerShape(34.dp))
                 .background(Color(0xF21C1C1E))
                 .clickable(enabled = false) {}
                 .padding(vertical = 18.dp)
