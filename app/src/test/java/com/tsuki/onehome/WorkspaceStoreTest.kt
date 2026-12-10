@@ -234,4 +234,31 @@ class WorkspaceStoreTest {
         assertNotNull(s.state.value.pages[0].id)
         assertFalse(Workspace().pages.isEmpty())
     }
+
+    @Test
+    fun seedIfEmpty_fills_first_page_and_dock_once() {
+        val store = store()
+        val apps = (0 until 30).map { i ->
+            com.tsuki.onehome.core.AppEntry("com.test.app$i", "com.test.app$i.Main", 0, "App $i")
+        }
+        store.seedIfEmpty(apps, GridConfig(4, 6), 4)
+        val ws = store.state.value
+        assertEquals(4, ws.dock.size)
+        assertEquals(24, ws.pages[0].items.size)
+        assertEquals(0, ws.pages[0].items.first().cell.x)
+        assertEquals(1, ws.pages[0].items[4].cell.y)
+
+        // a second call must not touch an existing layout
+        store.seedIfEmpty(apps.drop(10), GridConfig(4, 6), 4)
+        assertEquals(4, store.state.value.dock.size)
+        assertEquals(24, store.state.value.pages[0].items.size)
+    }
+
+    @Test
+    fun seedIfEmpty_does_nothing_without_apps() {
+        val store = store()
+        store.seedIfEmpty(emptyList(), GridConfig(4, 6), 4)
+        assertEquals(0, store.state.value.pages[0].items.size)
+        assertEquals(0, store.state.value.dock.size)
+    }
 }

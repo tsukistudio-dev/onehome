@@ -81,6 +81,28 @@ class WorkspaceStore private constructor(private val dir: File) {
 
     fun setDefaultPage(index: Int) = update { ws -> ws.copy(defaultPage = index.coerceIn(0, ws.pages.lastIndex)) }
 
+    /**
+     * First run only: a launcher that opens on an empty screen looks broken, so
+     * fill the first page and the dock from the installed apps the first time the
+     * app list is available. Never runs again once anything has been placed.
+     */
+    fun seedIfEmpty(apps: List<AppEntry>, grid: GridConfig, dockSlots: Int = 4) {
+        val ws = state.value
+        if (apps.isEmpty()) return
+        if (ws.pages.any { it.items.isNotEmpty() } || ws.dock.isNotEmpty()) return
+        val dockApps = apps.take(dockSlots.coerceAtMost(apps.size))
+        val cols = grid.columns.coerceAtLeast(1)
+        val pageApps = apps.drop(dockApps.size).take((grid.columns * grid.rows).coerceAtLeast(1))
+        val pageItems = pageApps.mapIndexed { i, entry ->
+            entry.toItem(Cell(i % cols, i / cols))
+        }
+        update { w ->
+            val pages = w.pages.ifEmpty { listOf(Page()) }.toMutableList()
+            pages[0] = pages[0].copy(items = pageItems)
+            w.copy(pages = pages, dock = dockApps.map { it.toItem() })
+        }
+    }
+
     fun addPage() = update { ws -> ws.copy(pages = ws.pages + Page()) }
 
     fun removePage(index: Int) = update { ws ->

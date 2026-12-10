@@ -25,6 +25,7 @@ class OneHomeApp : Application() {
         super.onCreate()
         instance = this
         L.init(this)
+        installCrashLogger()
     }
 
     override fun onTerminate() {
@@ -37,5 +38,28 @@ class OneHomeApp : Application() {
             private set
 
         fun of(context: Context): OneHomeApp = context.applicationContext as OneHomeApp
+    }
+
+    /**
+     * Writes the last uncaught exception to filesDir/last-crash.txt before the
+     * process dies, so a failure on a real device can be read back instead of
+     * guessed at.
+     */
+    private fun installCrashLogger() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val text = buildString {
+                    append("time: ").append(java.util.Date()).append('\n')
+                    append("thread: ").append(thread.name).append('\n')
+                    append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+                    append(" / Android ").append(android.os.Build.VERSION.RELEASE)
+                    append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n\n")
+                    append(android.util.Log.getStackTraceString(error))
+                }
+                java.io.File(filesDir, "last-crash.txt").writeText(text)
+            }
+            previous?.uncaughtException(thread, error) ?: kotlin.system.exitProcess(2)
+        }
     }
 }

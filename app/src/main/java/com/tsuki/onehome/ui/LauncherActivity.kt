@@ -27,7 +27,18 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -313,6 +324,11 @@ class LauncherActivity : ComponentActivity() {
         val apps by app.appRepo.apps.collectAsState()
         val badges by app.appRepo.badges.collectAsState()
 
+        // A fresh install has no layout at all; seed it once the app list is in.
+        LaunchedEffect(apps.isNotEmpty()) {
+            if (apps.isNotEmpty()) app.workspace.seedIfEmpty(apps, settings.homeGrid, 4)
+        }
+
         OneHomeTheme(settings.themeMode) {
             BackHandler(enabled = true) {
                 when {
@@ -350,6 +366,28 @@ class LauncherActivity : ComponentActivity() {
                         v.render(workspace, settings)
                     }
                 )
+
+                // Tap target for the app drawer. One UI opens the drawer with a
+                // swipe up; a gesture-only launcher leaves a new user with no way
+                // in, so the same action also has a visible handle.
+                if (!editing && !drawerOpen && !searchOpen && folderId == null) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                        Box(
+                            Modifier
+                                .padding(bottom = 26.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x33FFFFFF))
+                                .clickable { drawerOpen = true }
+                                .padding(horizontal = 26.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                L.s(R.string.apps),
+                                color = Color(0xFFEDEDF0),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
 
                 if (editing) {
                     EditToolbar(
