@@ -650,7 +650,10 @@ class CellLayout(context: Context) : ViewGroup(context) {
 
     private var cellW = 0
     private var cellH = 0
-    private val gap = (4f * resources.displayMetrics.density).toInt()
+    private var gap = (4f * resources.displayMetrics.density).toInt()
+    private var gapX = gap
+    private var gapY = gap
+    private var insetX = 0
 
     fun configure(columns: Int, rows: Int) {
         this.columns = columns.coerceAtLeast(1)
@@ -663,13 +666,19 @@ class CellLayout(context: Context) : ViewGroup(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = MeasureSpec.getSize(heightMeasureSpec)
-        cellW = ((width - gap * (columns - 1)) / columns).coerceAtLeast(1)
-        cellH = ((height - gap * (rows - 1)) / rows).coerceAtLeast(1)
+        // Proportions from the reference One UI Home resources.
+        insetX = (width * 0.09f).toInt()
+        gapX = (width * 0.04f).toInt()
+        gapY = (height * 0.026f).toInt()
+        gap = gapX
+        val usableW = (width - 2 * insetX - gapX * (columns - 1)).coerceAtLeast(1)
+        cellW = (usableW / columns).coerceAtLeast(1)
+        cellH = ((height - gapY * (rows - 1)) / rows).coerceAtLeast(1)
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             val lp = child.layoutParams as? LayoutParams ?: LayoutParams(Cell(0, 0))
-            val w = cellW * lp.cell.spanX + gap * (lp.cell.spanX - 1)
-            val h = cellH * lp.cell.spanY + gap * (lp.cell.spanY - 1)
+            val w = cellW * lp.cell.spanX + gapX * (lp.cell.spanX - 1)
+            val h = cellH * lp.cell.spanY + gapY * (lp.cell.spanY - 1)
             child.measure(
                 MeasureSpec.makeMeasureSpec(w.coerceAtLeast(1), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(h.coerceAtLeast(1), MeasureSpec.EXACTLY)
@@ -682,32 +691,32 @@ class CellLayout(context: Context) : ViewGroup(context) {
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             val lp = child.layoutParams as? LayoutParams ?: continue
-            val x = lp.cell.x * (cellW + gap)
-            val y = lp.cell.y * (cellH + gap)
+            val x = insetX + lp.cell.x * (cellW + gapX)
+            val y = lp.cell.y * (cellH + gapY)
             child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
         }
     }
 
     fun rectFor(cell: Cell): RectF? {
         if (cell.x < 0 || cell.y < 0) return null
-        val x = cell.x * (cellW + gap)
-        val y = cell.y * (cellH + gap)
+        val x = insetX + cell.x * (cellW + gapX)
+        val y = cell.y * (cellH + gapY)
         return RectF(x.toFloat(), y.toFloat(),
-            (x + cellW * cell.spanX + gap * (cell.spanX - 1)).toFloat(),
-            (y + cellH * cell.spanY + gap * (cell.spanY - 1)).toFloat())
+            (x + cellW * cell.spanX + gapX * (cell.spanX - 1)).toFloat(),
+            (y + cellH * cell.spanY + gapY * (cell.spanY - 1)).toFloat())
     }
 
     fun cellAt(x: Float, y: Float): Cell? {
         if (cellW <= 0 || cellH <= 0) return null
-        val cx = (x / (cellW + gap)).toInt()
-        val cy = (y / (cellH + gap)).toInt()
+        val cx = ((x - insetX) / (cellW + gapX)).toInt()
+        val cy = (y / (cellH + gapY)).toInt()
         if (cx < 0 || cy < 0 || cx >= columns || cy >= rows) return null
         return Cell(cx, cy)
     }
 
     fun slotAt(x: Float, y: Float): Int {
         if (cellW <= 0) return -1
-        val cx = (x / (cellW + gap)).toInt()
+        val cx = ((x - insetX) / (cellW + gapX)).toInt()
         return if (cx in 0 until columns) cx else -1
     }
 }

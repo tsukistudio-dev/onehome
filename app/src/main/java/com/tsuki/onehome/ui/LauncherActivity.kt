@@ -374,11 +374,12 @@ class LauncherActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                         Box(
                             Modifier
-                                .padding(bottom = 26.dp)
+                                // clears the dock row and the page indicator
+                                .padding(bottom = 112.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(Color(0x33FFFFFF))
+                                .background(Color(0x2EFFFFFF))
                                 .clickable { drawerOpen = true }
-                                .padding(horizontal = 26.dp, vertical = 7.dp)
+                                .padding(horizontal = 22.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 L.s(R.string.apps),
